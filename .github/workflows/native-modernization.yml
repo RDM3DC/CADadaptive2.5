@@ -1,0 +1,70 @@
+name: Native kernel modernization baseline
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/native-modernization.yml'
+      - 'CMakeLists.txt'
+      - 'src/**'
+      - 'include/**'
+      - 'tests/**'
+permissions:
+  contents: read
+jobs:
+  stub:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Configure (assertions enabled, no OCC)
+        run: cmake -S . -B build/native-stub -DCMAKE_BUILD_TYPE=Debug -DADAPTIVECAD_ENABLE_OPENCASCADE=OFF -DADAPTIVECAD_BUILD_TESTS=ON -DADAPTIVECAD_BUILD_CLI=ON -DADAPTIVECAD_BUILD_UI=OFF
+      - run: cmake --build build/native-stub --config Debug --parallel 2
+      - run: ctest --test-dir build/native-stub -C Debug --output-on-failure --no-tests=error
+      - name: Require actual stub backend on fixture
+        shell: python
+        run: |
+          import json, pathlib, subprocess
+          candidates = list(pathlib.Path("build/native-stub/runbin").rglob("adaptivecad.exe")) + list(pathlib.Path("build/native-stub/runbin").rglob("adaptivecad"))
+          assert len(candidates) == 1, candidates
+          data = json.loads(subprocess.check_output([str(candidates[0].resolve()), "--inspect-geometry", "samples/simple_wedge.stl", "--healing", "strict", "--json"], text=True))
+          assert data["backend"] == "StubEuclidean", data
+          assert data["diagnostic"]["success"] is True, data
+          print(json.dumps(data, indent=2))
+  occt:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        occt: ['7.9.3', '8.0.2']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Isolated native dependency candidate
+        shell: bash
+        env:
+          OCC_VERSION: ${{ matrix.occt }}
+        run: |
+          set -euo pipefail
+          conda --version
+          conda create --yes --prefix "$RUNNER_TEMP/native-occ" --override-channels -c conda-forge --strict-channel-priority "occt=$OCC_VERSION" "cmake=4.5.1" ninja cxx-compiler python=3.12
+          conda list --prefix "$RUNNER_TEMP/native-occ" --explicit
+      - name: Build native OCC with assertions enabled
+        shell: bash
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/native-occ"
+          conda run --no-capture-output --prefix "$p" cmake -S . -B build/native-occ -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$p" -DADAPTIVECAD_ENABLE_OPENCASCADE=ON -DADAPTIVECAD_BUILD_TESTS=ON -DADAPTIVECAD_BUILD_CLI=ON -DADAPTIVECAD_BUILD_UI=OFF
+          conda run --no-capture-output --prefix "$p" cmake --build build/native-occ --parallel 2
+          conda run --no-capture-output --prefix "$p" python -c 'import json,subprocess; d=json.loads(subprocess.check_output(["build/native-occ/runbin/adaptivecad","--inspect-geometry","samples/simple_wedge.stl","--healing","strict","--json"],text=True)); assert d["backend"]=="OpenCascade" and d["diagnostic"]["success"] is True, d; print(json.dumps(d,indent=2))'
+          conda run --no-capture-output --prefix "$p" ctest --test-dir build/native-occ --output-on-failure --no-tests=error
