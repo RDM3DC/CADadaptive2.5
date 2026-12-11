@@ -1,0 +1,91 @@
+{
+  "fixture": {
+    "wedgeVertices": 4,
+    "torusVertices": 96,
+    "bodies": 32,
+    "events": 256,
+    "stride": 16
+  },
+  "rows": [
+    {
+      "seed": 0,
+      "pattern": "distributed",
+      "rawBytes": 9869828,
+      "indexedBytes": 346880,
+      "logBytes": 46080,
+      "queries": 8224,
+      "sparseQueries": 257,
+      "sparseReplayVertexVisits": 57600,
+      "denseReplayVertexVisits": 1650688,
+      "maxEdits": 8,
+      "failures": 0,
+      "terminalErrors": 0,
+      "checkpoints": 32,
+      "operations": 256
+    },
+    {
+      "seed": 1,
+      "pattern": "distributed",
+      "rawBytes": 9869828,
+      "indexedBytes": 346880,
+      "logBytes": 46080,
+      "queries": 8224,
+      "sparseQueries": 257,
+      "sparseReplayVertexVisits": 57600,
+      "denseReplayVertexVisits": 1638912,
+      "maxEdits": 8,
+      "failures": 0,
+      "terminalErrors": 0,
+      "checkpoints": 32,
+      "operations": 256
+    },
+    {
+      "seed": 2,
+      "pattern": "hot",
+      "rawBytes": 9869828,
+      "indexedBytes": 121664,
+      "logBytes": 46932,
+      "queries": 8224,
+      "sparseQueries": 257,
+      "sparseReplayVertexVisits": 9768,
+      "denseReplayVertexVisits": 336744,
+      "maxEdits": 15,
+      "failures": 0,
+      "terminalErrors": 0,
+      "checkpoints": 44,
+      "operations": 244
+    },
+    {
+      "seed": 3,
+      "pattern": "hot",
+      "rawBytes": 9869828,
+      "indexedBytes": 572096,
+      "logBytes": 73428,
+      "queries": 8224,
+      "sparseQueries": 257,
+      "sparseReplayVertexVisits": 151632,
+      "denseReplayVertexVisits": 487256,
+      "maxEdits": 15,
+      "failures": 0,
+      "terminalErrors": 0,
+      "checkpoints": 44,
+      "operations": 244
+    }
+  ],
+  "negativeTests": {
+    "passed": 11,
+    "total": 11
+  },
+  "checks": {
+    "exact": true,
+    "terminal": true,
+    "bounded": true,
+    "payload": true,
+    "invalid": true
+  },
+  "totals": {
+    "queries": 32896,
+    "indexedBytes": 1387520,
+    "logBytes": 212520
+  }
+}
